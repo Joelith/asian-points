@@ -104,6 +104,7 @@ const cloud = {
     const next=this.book.snapshot()
     const opening=!$('login').hidden
     const changed=opening || this.book.names.some((name,i)=>names[i]!==name) ||
+      next.buckets.some((state,i)=>state!==save.buckets[i]) ||
       next.skills.some((ids,i)=>ids.length!==save.skills[i].length||ids.some(id=>!save.skills[i].includes(id)))
     names.splice(0,names.length,...this.book.names)
     save=next
@@ -113,6 +114,7 @@ const cloud = {
       render()
       if(opening)window.scrollTo(0,0)
       if($('modal').open&&$('inner').querySelector('.players'))switcher()
+      if($('modal').open&&$('bucketDialog'))bucketDialog()
     }
     this.status()
   },

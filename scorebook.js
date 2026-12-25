@@ -3,11 +3,16 @@
 // A skill is a boolean, never an increment. Replaying a change cannot award it twice.
 class Scorebook {
   static players = [0,1,2,3]
+  static bucketStates = ['locked','worn','hidden']
+  static validValue(path,value){
+    return path.endsWith('/bucket') ? Scorebook.bucketStates.includes(value) : typeof value==='boolean'
+  }
   constructor(storage, key, skillIds) {
     this.key = key
     this.storage = storage
     this.paths = []
     for (const player of Scorebook.players) {
+      this.paths.push('p'+player+'/bucket')
       for (const id of skillIds) this.paths.push('p'+player+'/s'+id)
     }
     this.base = {}
@@ -25,9 +30,9 @@ class Scorebook {
     this.base = {}
     this.pending = {}
     for (const path of this.paths) {
-      if(data.base?.[path]===true)this.base[path]=true
+      if(Scorebook.validValue(path,data.base?.[path]) && data.base[path])this.base[path]=data.base[path]
       const row=data.pending?.[path]
-      if(typeof row?.value==='boolean' && typeof row.token==='string')this.pending[path]=row
+      if(Scorebook.validValue(path,row?.value) && typeof row.token==='string')this.pending[path]=row
     }
   }
   // Keep the original three names intact for phones still using the previous app.
@@ -43,18 +48,22 @@ class Scorebook {
   get count(){return Object.keys(this.pending).length}
   snapshot(){
     const skills=Scorebook.players.map(()=>[])
+    const buckets=Scorebook.players.map(()=>'locked')
     for(const path of this.paths){
-      if(this.pending[path]?.value ?? this.base[path])skills[+path[1]].push(Number(path.slice(4)))
+      const value=this.pending[path]?.value ?? this.base[path],i=+path[1]
+      if(path.endsWith('/bucket'))buckets[i]=value ?? 'locked'
+      else if(value)skills[i].push(Number(path.slice(4)))
     }
-    return {active:this.active,skills}
+    return {active:this.active,skills,buckets}
   }
   change(next) {
     const before=this.snapshot()
     this.active=next.active
     for(const path of this.paths) {
-      const i=+path[1],id=Number(path.slice(4))
-      const value=next.skills[i].includes(id)
-      if(before.skills[i].includes(id)!==value){
+      const i=+path[1]
+      const read=state=>path.endsWith('/bucket') ? state.buckets[i] : state.skills[i].includes(Number(path.slice(4)))
+      const value=read(next)
+      if(read(before)!==value){
         this.pending[path]={value,token:crypto.randomUUID()}
       }
     }
@@ -67,14 +76,15 @@ class Scorebook {
     this.base={}
     for(const path of this.paths){
       const [player,skill]=path.split('/')
-      if(family.skills?.[player]?.[skill]===true)this.base[path]=true
+      const value=family.skills?.[player]?.[skill]
+      if(Scorebook.validValue(path,value)&&value)this.base[path]=value
     }
     this.store()
   }
   acknowledge(batch) {
     for(const [path,entry] of Object.entries(batch)){
       if(this.pending[path]?.token!==entry.token)continue
-      if(entry.value)this.base[path]=true
+      if(entry.value)this.base[path]=entry.value
       else delete this.base[path]
       delete this.pending[path]
     }

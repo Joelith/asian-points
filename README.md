@@ -6,6 +6,8 @@ A Japan holiday game for four players. Complete 60 challenges across Lifestyle, 
 
 Open the [game](https://joelith.github.io/asian-points/) on a trusted device. Sign in with the family password and choose a player. Everyone sharing this login can edit all four players. Avoid sharing the password outside the group.
 
+Open Food → KFC for Christmas to preview the Festive Bucket Hat. Unlocking it equips it for the selected player. Switch it on or off from Food or Settings. This bonus has no effect on the 60 skills, points or ranks. The hat syncs with the player and is included in new backups. Older backups preserve cosmetics.
+
 A first visit needs internet. Once the footer says “Offline ready”, the app can reopen from its cache. Keep the app open or reopen it online to send pending changes. The sync indicator shows the pending count. On two devices editing the same skill, the last change received by Firebase wins. Changes to different skills merge. Sign out after syncing if you want to remove this app's local score cache.
 
 Settings can import a backup from the original offline game. Three-player backups leave the fourth player unchanged. Importing or resetting changes the shared scores, so export a backup before replacing them.
