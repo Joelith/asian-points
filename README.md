@@ -1,0 +1,15 @@
+# Asian Points
+
+A Japan holiday game for three players. Complete 60 challenges across Lifestyle, Food and Culture, earn a perk every five points and compare scores on the leaderboard.
+
+## Playing
+
+Open the [game](https://joelith.github.io/asian-points/) on a trusted device. Sign in with the family password and choose a player. Everyone sharing this login can edit all three players. Avoid sharing the password outside the group.
+
+A first visit needs internet. Once the footer says “Offline ready”, the app can reopen from its cache. Keep the app open or reopen it online to send pending changes. The sync indicator shows the pending count. On two devices editing the same skill, the last change received by Firebase wins. Changes to different skills merge. Sign out after syncing if you want to remove this app's local score cache.
+
+Settings can import a backup from the original offline game. Importing or resetting changes the shared scores, so export a backup before replacing them.
+
+## Deployment
+
+GitHub Pages serves the static files in the project root from `main`. There is no build step. Bump the cache version in `sw.js` whenever publishing a change. Firebase Authentication handles sign-in. Realtime Database rules restrict reads and per-skill writes to one family UID. Player names come from the protected database. The web config identifies the project, it does not grant database access. Never commit passwords, exports, tokens or service account credentials.
