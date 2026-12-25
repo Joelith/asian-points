@@ -102,7 +102,8 @@ const cloud = {
   paint(){
     if(!this.book?.names)return
     const next=this.book.snapshot()
-    const changed=$('login').hidden===false || this.book.names.some((name,i)=>names[i]!==name) ||
+    const opening=!$('login').hidden
+    const changed=opening || this.book.names.some((name,i)=>names[i]!==name) ||
       next.skills.some((ids,i)=>ids.length!==save.skills[i].length||ids.some(id=>!save.skills[i].includes(id)))
     names.splice(0,3,...this.book.names)
     save=next
@@ -110,6 +111,7 @@ const cloud = {
     $('login').hidden=true
     if(changed){
       render()
+      if(opening)window.scrollTo(0,0)
       if($('modal').open&&$('inner').querySelector('.players'))switcher()
     }
     this.status()

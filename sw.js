@@ -1,6 +1,6 @@
 // One cache per app version. Auth and database requests are never intercepted.
 const prefix='asian-points-shell-'
-const version=prefix+'family-1'
+const version=prefix+'family-2'
 const files=['./','index.html','family-config.js','cloud.js','scorebook.js','app.js','draw.js','quests.js','sprites.js','fuji.webp','game.css','manifest.webmanifest','icon-192.png','icon-512.png']
 const sdk='https://www.gstatic.com/firebasejs/12.6.0/'
 const urls=[...files.map(f=>new URL(f,self.registration.scope).href),...['app','auth','database'].map(f=>sdk+'firebase-'+f+'.js')]

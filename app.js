@@ -113,7 +113,7 @@ function leaderboard(){
  order.map(({name,i,n},pos)=>{
   if(!pos||order[pos-1].n!==n)place=pos+1
   const counts=branches.map(b=>b.quests.filter(([id])=>save.skills[i].includes(id)).length)
-  return '<button class="standing f'+i+(active(i)?' me':'')+'" data-choose="'+i+'" aria-label="Play as '+name+', place '+place+', '+n+' points">'+
+  return '<button class="standing f'+i+(active(i)?' me':'')+'" data-choose="'+i+'" aria-label="Play as '+name+', place '+place+', '+n+(n===1?' point':' points')+'">'+
    '<span class="position">'+(place===1&&n>0?img(20):'#'+place)+'</span>'+
    '<span class="fighter">'+img(66+i)+'</span><span class="details"><b>'+name+(active(i)?'<small>Playing</small>':'')+'</b>'+
    '<span class="sub">'+ranks[Math.floor(n/5)][0]+'</span></span><strong>'+img(11)+n+'<small> / 60</small></strong>'+
