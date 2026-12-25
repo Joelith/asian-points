@@ -1,10 +1,11 @@
 'use strict'
-const aliases=['Red','Blue','Gold'],names=aliases.slice(), key='asianPoints.japan.v1'
+art[69]='tanuki.webp'
+const names=['Red','Blue','Gold','Tanuki'], key='asianPoints.japan.v1'
 const quests=branches.flatMap((b,branch)=>b.quests.map(([id,name,detail])=>({id,name,detail,branch})))
 const labels=['All skills','Available','Unlocked']
 let save={active:0,skills:names.map(()=>[])},view='tree',page='tree',filter=0,branch=0,toastTimer
 function valid(v){
- return v&&Number.isInteger(v.active)&&names[v.active]&&Array.isArray(v.skills)&&v.skills.length===3&&v.skills.every(a=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(n=>quests.some(q=>q.id===n)))
+ return v&&Number.isInteger(v.active)&&Array.isArray(v.skills)&&[3,names.length].includes(v.skills.length)&&v.active>=0&&v.active<v.skills.length&&v.skills.every(a=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(n=>quests.some(q=>q.id===n)))
 }
 function warning(){ $('warning').hidden=false;$('saved').textContent='Session only' }
 function persist(){cloud.record()}
@@ -96,6 +97,8 @@ function drawTrees(){
  $('mobile').hidden=!!q
 }
 function reward(i){
+ if(save.active===3&&i===3)return 'Teach someone in the family a skill. You get to grade their technique.'
+ if(save.active===3&&i===12)return 'Declare a victory feast, choose the cuisine and appoint someone to deliver a speech in your honour.'
  if(save.active===2&&i===3)return 'Teach the boys a skill. They get to grade your technique.'
  if(save.active===2&&i===12)return 'Declare a victory feast, choose the cuisine and make the boys deliver a speech in your honour.'
  return ranks[i][3]
@@ -176,11 +179,14 @@ function settings(){
    if(f.size>30000)throw Error()
    const v=JSON.parse(await f.text())
    if(v.game!==key||!valid(v))throw Error()
-   confirmChange('Restore all players?', 'This replaces the scores on all family devices with the backup. '+names.map((name,i)=>name+' will have '+v.skills[i].length+' points.').join(' '),'Restore backup',()=>{save={active:v.active,skills:v.skills}})
+   const summary=names.map((name,i)=>v.skills[i] ? name+' will have '+v.skills[i].length+' points.' : name+' keeps their progress.').join(' ')
+   confirmChange('Restore backup?', 'This updates scores on all family devices. '+summary,'Restore backup',()=>{
+     save={active:v.active,skills:[...v.skills,...save.skills.slice(v.skills.length)]}
+   })
   }catch{if($('error'))$('error').textContent='Choose a valid Asian Points backup. Your scores are unchanged.'}
  }
  $('rules').onclick=help
- $('reset').onclick=()=>confirmChange('Reset '+names[save.active]+'?', 'This removes all of '+names[save.active]+'’s skills and ranks on every family device. The other two players keep their progress.','Reset progress',()=>save.skills[save.active]=[])
+ $('reset').onclick=()=>confirmChange('Reset '+names[save.active]+'?', 'This removes all of '+names[save.active]+'’s skills and ranks on every family device. The other players keep their progress.','Reset progress',()=>save.skills[save.active]=[])
 }
 function confirmChange(title,msg,label,cb){
  show('<h2 id="dialogTitle">'+title+'</h2><p>'+msg+'</p><button id="cancel" class="wide">Cancel</button><button class="wide danger" id="confirm">'+label+'</button>')
@@ -222,7 +228,7 @@ document.addEventListener('click',e=>{
  }
 })
 $('gameLogo').innerHTML=$('brand').innerHTML
-$('loginCast').innerHTML=img(66)+img(68)+img(67)
+$('loginCast').innerHTML=img(66)+img(68)+img(69)+img(67)
 cloud.start()
 if(location.protocol==='https:' && 'serviceWorker' in navigator){
  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{

@@ -2,11 +2,12 @@
 // Keep the last confirmed snapshot and local changes in a single atomic browser write.
 // A skill is a boolean, never an increment. Replaying a change cannot award it twice.
 class Scorebook {
+  static players = [0,1,2,3]
   constructor(storage, key, skillIds) {
     this.key = key
     this.storage = storage
     this.paths = []
-    for (const player of [0,1,2]) {
+    for (const player of Scorebook.players) {
       for (const id of skillIds) this.paths.push('p'+player+'/s'+id)
     }
     this.base = {}
@@ -19,8 +20,8 @@ class Scorebook {
     const raw = this.storage.getItem(this.key)
     if(!raw)return
     const data = JSON.parse(raw)
-    this.active = [0,1,2].includes(data.active) ? data.active : 0
-    this.names = Scorebook.validNames(data.names) ? data.names : null
+    this.active = Scorebook.players.includes(data.active) ? data.active : 0
+    this.names = Scorebook.roster(data)
     this.base = {}
     this.pending = {}
     for (const path of this.paths) {
@@ -29,16 +30,19 @@ class Scorebook {
       if(typeof row?.value==='boolean' && typeof row.token==='string')this.pending[path]=row
     }
   }
-  static validNames(v){
-    return Array.isArray(v)&&v.length===3&&v.every(n=>typeof n==='string'&&/^[A-Za-z]{1,12}$/.test(n))
+  // Keep the original three names intact for phones still using the previous app.
+  static roster(data){
+    if(!Array.isArray(data?.names)||data.names.length!==3)return null
+    const names=[...data.names,data.extraName ?? 'Tanuki']
+    return names.every(n=>typeof n==='string'&&/^[A-Za-z]{1,12}$/.test(n)) ? names : null
   }
   store() {
     const {active,names,base,pending}=this
-    this.storage.setItem(this.key, JSON.stringify({active,names,base,pending}))
+    this.storage.setItem(this.key, JSON.stringify({active,names:names?.slice(0,3),extraName:names?.[3],base,pending}))
   }
   get count(){return Object.keys(this.pending).length}
   snapshot(){
-    const skills=[[],[],[]]
+    const skills=Scorebook.players.map(()=>[])
     for(const path of this.paths){
       if(this.pending[path]?.value ?? this.base[path])skills[+path[1]].push(Number(path.slice(4)))
     }
@@ -57,8 +61,9 @@ class Scorebook {
     this.store()
   }
   receive(family) {
-    if(!Scorebook.validNames(family?.names))throw Error('Missing player names')
-    this.names=family.names.slice()
+    const roster=Scorebook.roster(family)
+    if(!roster)throw Error('Missing player names')
+    this.names=roster
     this.base={}
     for(const path of this.paths){
       const [player,skill]=path.split('/')

@@ -105,7 +105,7 @@ const cloud = {
     const opening=!$('login').hidden
     const changed=opening || this.book.names.some((name,i)=>names[i]!==name) ||
       next.skills.some((ids,i)=>ids.length!==save.skills[i].length||ids.some(id=>!save.skills[i].includes(id)))
-    names.splice(0,3,...this.book.names)
+    names.splice(0,names.length,...this.book.names)
     save=next
     document.body.classList.remove('locked')
     $('login').hidden=true
