@@ -61,13 +61,12 @@ const cloud = {
       return
     }
     try{
-      this.book=new Scorebook(localStorage,'asianPoints.queue.v2.'+user.uid,quests.map(q=>q.id))
-      this.book.store()
+      this.book=Scorebook.open(localStorage,user.uid,quests.map(q=>q.id))
     }catch{
       this.gate('Unable to read device storage. Allow browser storage and reload.')
       return
     }
-    if(this.book.names)this.paint()
+    if(this.book.names?.[this.book.active])this.paint()
     else this.gate('Loading family profiles…')
     const {ref,onValue,update}=this.sdk
     this.write=patch=>update(ref(this.db,'family/skills'),patch)
@@ -89,7 +88,7 @@ const cloud = {
         this.loaded=false
         this.error=e.message==='Missing player names'?'Player setup incomplete':'Storage error'
         this.status()
-        if(!this.book.names)this.gate(this.error+'. Check setup and reload.')
+        if(!this.book.names?.[this.book.active])this.gate(this.error+'. Check setup and reload.')
       }
     },()=>{
       if(generation!==this.generation)return
@@ -100,10 +99,10 @@ const cloud = {
     }))
   },
   paint(){
-    if(!this.book?.names)return
+    if(!this.book?.names?.[this.book.active])return
     const next=this.book.snapshot()
     const opening=!$('login').hidden
-    const changed=opening || this.book.names.some((name,i)=>names[i]!==name) ||
+    const changed=opening || names.length!==this.book.names.length || this.book.names.some((name,i)=>names[i]!==name) ||
       next.buckets.some((state,i)=>state!==save.buckets[i]) ||
       next.skills.some((ids,i)=>ids.length!==save.skills[i].length||ids.some(id=>!save.skills[i].includes(id)))
     names.splice(0,names.length,...this.book.names)
@@ -166,8 +165,9 @@ window.addEventListener('online',()=>{if(!cloud.auth)location.reload();else{clou
 window.addEventListener('offline',()=>cloud.status())
 window.addEventListener('storage',event=>{
   if(cloud.book&&event.key===cloud.book.key&&event.newValue){
-    cloud.book.read()
-    cloud.book.active=save.active
+    const active=cloud.book.active
+    if(!cloud.book.read())return
+    cloud.book.active=active
     cloud.paint()
   }
 })

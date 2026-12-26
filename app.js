@@ -1,11 +1,11 @@
 'use strict'
 art[69]='tanuki.webp'
-const names=['Red','Blue','Gold','Tanuki'], key='asianPoints.japan.v1'
+const names=Scorebook.players.map(()=>''), key='asianPoints.japan.v1'
 const quests=branches.flatMap((b,branch)=>b.quests.map(([id,name,detail])=>({id,name,detail,branch})))
 const labels=['All skills','Available','Unlocked']
 let save={active:0,skills:names.map(()=>[]),buckets:names.map(()=>"locked")},view='tree',page='tree',filter=0,branch=0,toastTimer
 function valid(v){
- return v&&(v.buckets===undefined||(Array.isArray(v.buckets)&&v.buckets.length===v.skills?.length&&v.buckets.every(state=>Scorebook.bucketStates.includes(state))))&&Number.isInteger(v.active)&&Array.isArray(v.skills)&&[3,names.length].includes(v.skills.length)&&v.active>=0&&v.active<v.skills.length&&v.skills.every(a=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(n=>quests.some(q=>q.id===n)))
+ return v&&(v.buckets===undefined||(Array.isArray(v.buckets)&&v.buckets.length===v.skills?.length&&v.buckets.every(state=>Scorebook.bucketStates.includes(state))))&&Number.isInteger(v.active)&&Array.isArray(v.skills)&&[3,Scorebook.players.length].includes(v.skills.length)&&v.active>=0&&v.active<v.skills.length&&v.skills.every(a=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(n=>quests.some(q=>q.id===n)))
 }
 function warning(){ $('warning').hidden=false;$('saved').textContent='Session only' }
 function persist(){cloud.record()}
@@ -219,7 +219,7 @@ function settings(){
   try{
    if(f.size>30000)throw Error()
    const v=JSON.parse(await f.text())
-   if(v.game!==key||!valid(v))throw Error()
+   if(v.game!==key||!valid(v)||v.skills.length>names.length)throw Error()
    const summary=names.map((name,i)=>v.skills[i] ? name+' will have '+v.skills[i].length+' points.' : name+' keeps their progress.').join(' ')
    confirmChange('Restore backup?', 'This updates scores on all family devices. '+summary+(v.buckets?' Includes cosmetics.':' Cosmetics stay unchanged.'),'Restore backup',()=>{
      save={active:v.active,skills:[...v.skills,...save.skills.slice(v.skills.length)],buckets:v.buckets?[...v.buckets,...save.buckets.slice(v.buckets.length)]:save.buckets}

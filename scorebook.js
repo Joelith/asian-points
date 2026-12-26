@@ -7,6 +7,24 @@ class Scorebook {
   static validValue(path,value){
     return path.endsWith('/bucket') ? Scorebook.bucketStates.includes(value) : typeof value==='boolean'
   }
+  // Three-player tabs rewrite v2 on every database update, dropping player four.
+  // Import that cache once, including unacknowledged writes, then isolate the new one.
+  static open(storage,uid,skillIds){
+    const oldKey='asianPoints.queue.v2.'+uid
+    const key='asianPoints.queue.v3.'+uid
+    const book=new Scorebook(storage,key,skillIds)
+    if(storage.getItem(key)===null){
+      const legacy=storage.getItem(oldKey)
+      if(legacy!==null){
+        const data=JSON.parse(legacy)
+        if(data.extraName==='Tanuki')delete data.extraName
+        book.load(data)
+        book.store()
+        if(storage.getItem(oldKey)===legacy)storage.removeItem(oldKey)
+      }
+    }
+    return book
+  }
   constructor(storage, key, skillIds) {
     this.key = key
     this.storage = storage
@@ -23,10 +41,15 @@ class Scorebook {
   }
   read() {
     const raw = this.storage.getItem(this.key)
-    if(!raw)return
-    const data = JSON.parse(raw)
+    if(!raw)return false
+    return this.load(JSON.parse(raw))
+  }
+  load(data){
+    const roster=Scorebook.roster(data)
+    // An incomplete save must never replace a known, complete roster.
+    if(this.names?.length===4 && roster?.length!==4)return false
     this.active = Scorebook.players.includes(data.active) ? data.active : 0
-    this.names = Scorebook.roster(data)
+    this.names = roster
     this.base = {}
     this.pending = {}
     for (const path of this.paths) {
@@ -34,16 +57,17 @@ class Scorebook {
       const row=data.pending?.[path]
       if(Scorebook.validValue(path,row?.value) && typeof row.token==='string')this.pending[path]=row
     }
+    return true
   }
-  // Keep the original three names intact for phones still using the previous app.
   static roster(data){
-    if(!Array.isArray(data?.names)||data.names.length!==3)return null
-    const names=[...data.names,data.extraName ?? 'Tanuki']
+    if(!Array.isArray(data?.names)||![3,4].includes(data.names.length))return null
+    const names=data.names.slice()
+    if(names.length===3 && data.extraName!=null)names.push(data.extraName)
     return names.every(n=>typeof n==='string'&&/^[A-Za-z]{1,12}$/.test(n)) ? names : null
   }
   store() {
     const {active,names,base,pending}=this
-    this.storage.setItem(this.key, JSON.stringify({active,names:names?.slice(0,3),extraName:names?.[3],base,pending}))
+    this.storage.setItem(this.key, JSON.stringify({active,names,base,pending}))
   }
   get count(){return Object.keys(this.pending).length}
   snapshot(){
@@ -71,7 +95,7 @@ class Scorebook {
   }
   receive(family) {
     const roster=Scorebook.roster(family)
-    if(!roster)throw Error('Missing player names')
+    if(roster?.length!==Scorebook.players.length)throw Error('Missing player names')
     this.names=roster
     this.base={}
     for(const path of this.paths){
